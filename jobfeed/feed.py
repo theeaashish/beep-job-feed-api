@@ -2,6 +2,7 @@
 
 import json
 import re
+from os import PathLike
 
 CITY_ALIASES = {
     "bangalore": "Bengaluru",
@@ -11,7 +12,7 @@ CITY_ALIASES = {
 }
 
 
-def load(path="data/jobs.json"):
+def load(path: str | PathLike[str] = "data/jobs.json"):
     with open(path) as f:
         return json.load(f)
 
@@ -56,7 +57,27 @@ def dedupe(jobs):
     return unique_jobs
 
 
+def _normalized_unique_jobs(jobs):
+    return [dict(job, city=normalize_city(job["city"])) for job in dedupe(jobs)]
+
+
 def fresher_feed(jobs):
-    return [
-        dict(j, city=normalize_city(j["city"])) for j in dedupe(jobs) if is_fresher(j)
-    ]
+    return _normalized_unique_jobs(job for job in jobs if is_fresher(job))
+
+
+def search(jobs, city=None, role_contains=None, fresher_only=True):
+    """Return unique matching jobs newest first, keeping the first eligible duplicate."""
+    city_key = normalize_city(city or "").casefold()
+    role_query = (role_contains or "").strip().casefold()
+
+    matches = (
+        job
+        for job in jobs
+        if (not fresher_only or is_fresher(job))
+        and (not city_key or normalize_city(job["city"]).casefold() == city_key)
+        and (not role_query or role_query in job["title"].casefold())
+    )
+
+    results = _normalized_unique_jobs(matches)
+    results.sort(key=lambda job: job["posted_on"], reverse=True)
+    return results

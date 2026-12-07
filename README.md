@@ -1,4 +1,47 @@
-# job-feed-starter (practice repo for a hiring task)
+# Beep Job Feed
 
-A small Python job feed. `jobfeed/feed.py` cleans `data/jobs.json` (325 fictional posts) into a fresher-only feed.
-Run the tests: `pip install pytest && pytest -q`. Three tests fail today. See `ISSUE.md`.
+A Python search API for 325 fictional job posts in `data/jobs.json`.
+
+## Run locally
+
+Use Python 3.12 or newer and [uv](https://docs.astral.sh/uv/). Set up the environment and start the server from the repository root.
+
+```sh
+uv sync --locked
+uv run --locked uvicorn jobfeed.api:app --reload
+```
+
+Open [Swagger UI](http://127.0.0.1:8000/docs) to try the API, or send a request from the terminal.
+
+```sh
+curl 'http://127.0.0.1:8000/jobs?city=Pune&q=analyst'
+```
+
+## Search jobs
+
+`GET /jobs` returns a JSON array of fresher jobs by default. The filters combine with AND and blank city and title filters are ignored.
+
+| Parameter | Default | Behavior |
+| --- | --- | --- |
+| `city` | Omitted | Exact, case-insensitive city match with aliases such as `Bangalore` → `Bengaluru`. |
+| `q` | Omitted | Case-insensitive substring of the job title. |
+| `fresher_only` | `true` | Limit to jobs that accept zero or one year of experience. Use `false` to include other jobs. |
+
+Try `/jobs?city=Pune`, `/jobs?q=analyst`, or `/jobs?fresher_only=false`. No matches return `200` with `[]`. An invalid boolean returns `422`.
+
+## Run tests
+
+```sh
+uv run --locked python -m pytest -q
+```
+
+## Design and deployment
+
+FastAPI loads the bundled JSON once per server process and delegates each request to `search()` in `jobfeed/feed.py`. Filtering comes before deduplication so an experienced listing cannot hide an eligible duplicate. The first eligible record represents each duplicate group. Results are sorted by `posted_on` newest first, with ties in input order.
+
+The dataset is static and read-only. Updates require a restart, and dates use the dataset's `YYYY-MM-DD` format. Deploy from a checkout that includes `data/jobs.json`.
+
+```sh
+uv sync --locked --no-dev
+uv run --locked --no-dev uvicorn jobfeed.api:app --host 0.0.0.0 --port "${PORT:-8000}"
+```
