@@ -23,11 +23,11 @@ curl 'http://127.0.0.1:8000/jobs?city=Pune&q=analyst'
 
 | Parameter | Default | Behavior |
 | --- | --- | --- |
-| `city` | Omitted | Exact, case-insensitive city match with aliases such as `Bangalore` → `Bengaluru`. |
-| `q` | Omitted | Case-insensitive substring of the job title. |
+| `city` | Omitted | Exact, case-insensitive city match with aliases such as `Bangalore` → `Bengaluru`. Up to 100 characters. |
+| `q` | Omitted | Case-insensitive substring of the job title. Up to 200 characters. |
 | `fresher_only` | `true` | Limit to jobs that accept zero or one year of experience. Use `false` to include other jobs. |
 
-Try `/jobs?city=Pune`, `/jobs?q=analyst`, or `/jobs?fresher_only=false`. No matches return `200` with `[]`. An invalid boolean returns `422`.
+Try `/jobs?city=Pune`, `/jobs?q=analyst`, or `/jobs?fresher_only=false`. No matches return `200` with `[]`. Text filters are checked before trimming whitespace. Oversized filters and invalid booleans return `422`.
 
 ## Run tests
 
@@ -39,7 +39,7 @@ uv run --locked python -m pytest -q
 
 FastAPI loads the bundled JSON once per server process and delegates each request to `search()` in `jobfeed/feed.py`. Filtering comes before deduplication so an experienced listing cannot hide an eligible duplicate. The first eligible record represents each duplicate group. Results are sorted by `posted_on` newest first, with ties in input order.
 
-The dataset is static and read-only. Updates require a restart, and dates use the dataset's `YYYY-MM-DD` format. Deploy from a checkout that includes `data/jobs.json`.
+The dataset is static and read-only, so updates require a restart. Startup checks every job for required fields, nonblank IDs, titles, and company names, valid `YYYY-MM-DD` dates, and valid HTTP or HTTPS URLs. An invalid record stops startup and the validation error identifies its index and field. Deploy from a checkout that includes `data/jobs.json`.
 
 ```sh
 uv sync --locked --no-dev
