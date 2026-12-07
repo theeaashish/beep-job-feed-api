@@ -16,7 +16,7 @@ def load(path="data/jobs.json"):
         return json.load(f)
 
 
-def normalize_city(city):
+def normalize_city(city: str) -> str:
     c = city.strip()
     return CITY_ALIASES.get(c.casefold(), c.title())
 
@@ -38,13 +38,22 @@ def is_fresher(job):
 
 def dedupe(jobs):
     """Remove the same post listed twice (same company + title + city)."""
-    seen, out = set(), []
-    for j in jobs:
-        k = (j["company"], j["title"], j["city"])
-        if k not in seen:
-            seen.add(k)
-            out.append(j)
-    return out
+    seen = set()
+    unique_jobs = []
+
+    for job in jobs:
+        key = (
+            job["company"].strip().casefold(),
+            job["title"].strip().casefold(),
+            normalize_city(job["city"]).casefold(),
+        )
+        if key in seen:
+            continue
+
+        seen.add(key)
+        unique_jobs.append(job)
+
+    return unique_jobs
 
 
 def fresher_feed(jobs):
