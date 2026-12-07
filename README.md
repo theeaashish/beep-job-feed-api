@@ -41,6 +41,14 @@ FastAPI loads the bundled JSON once per server process and delegates each reques
 
 The dataset is static and read-only, so updates require a restart. Startup checks every job for required fields, nonblank IDs, titles, and company names, valid `YYYY-MM-DD` dates, and valid HTTP or HTTPS URLs. An invalid record stops startup and the validation error identifies its index and field. Deploy from a checkout that includes `data/jobs.json`.
 
+### Vercel
+
+Import the GitHub repository into [Vercel](https://vercel.com/new), keep the project root at the repository root, and use the FastAPI framework preset. The entry point `jobfeed.api:app` is configured in `pyproject.toml`. Keep `uv.lock` and `data/jobs.json` in the repository.
+
+After deploying, confirm that `/docs` opens without signing in, `/jobs` returns 176 records, and `/jobs?city=Pune&q=analyst` returns `J156` for the bundled dataset.
+
+### Uvicorn
+
 ```sh
 uv sync --locked --no-dev
 uv run --locked --no-dev uvicorn jobfeed.api:app --host 0.0.0.0 --port "${PORT:-8000}"
